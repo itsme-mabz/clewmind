@@ -1,6 +1,6 @@
-# 🧠 ClewMind
+# ClewMind
 
-> The AI agent that speaks your language. Memory that's shared.
+> An OpenSource AI agent that speaks your language. Memory that's shared.
 
 Send a voice note in Urdu, Hindi, or Arabic — your whole family or team benefits. Open source, self-hosted, free to run.
 
