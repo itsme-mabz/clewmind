@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ClewMind</title>
+  <style>
+    /* ── Reset ──────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ── Tokens ─────────────────────────────────────────────────────────────── */
+    :root {
+      --bg:           #0a0a0a;
+      --surface:      #111111;
+      --surface2:     #191919;
+      --border:       #242424;
+      --accent:       #f59e0b;
+      --accent2:      #fbbf24;
+      --accent-dim:   rgba(245,158,11,.1);
+      --accent-glow:  rgba(245,158,11,.3);
+      --text:         #f0f0f0;
+      --text2:        #a0a0a0;
+      --text3:        #484848;
+      --user-bg:      #1c1505;
+      --user-border:  rgba(245,158,11,.22);
+      --bot-bg:       #161616;
+      --bot-border:   #242424;
+      --danger:       #ef4444;
+      --danger-dim:   rgba(239,68,68,.15);
+    }
+
+    /* ── App shell ──────────────────────────────────────────────────────────── */
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      border-left:  1px solid var(--border);
+      border-right: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 16px rgba(245,158,11,.3);
+    }
+
+    .header-text { flex: 1; min-width: 0; }
+    .header-text h1 {
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: -.025em;
+      color: var(--text);
+    }
+    .header-text .tagline {
+      font-size: .68rem;
+      color: var(--text3);
+      margin-top: 1px;
+    }
+
+    #conn-badge {
+      display: flex; align-items: center; gap: 5px;
+      font-size: .68rem;
+      color: var(--text3);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 20px;
+      transition: color .3s;
+      white-space: nowrap;
+    }
+    #conn-badge .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: background .3s;
+      flex-shrink: 0;
+    }
+    #conn-badge.ok .dot { background: #22c55e; }
+    #conn-badge.ok { color: var(--text2); }
+
+    #memory-btn {
+      background: none; border: none;
+      color: var(--text3);
+      padding: 7px;
+      border-radius: 9px;
+      display: flex; align-items: center;
+      transition: color .2s, background .2s;
+      flex-shrink: 0;
+    }
+    #memory-btn:hover { color: var(--accent); background: var(--accent-dim); }
+
+    /* ── Messages ───────────────────────────────────────────────────────────── */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
+    }
+    #messages::-webkit-scrollbar { width: 3px; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Date divider */
+    .date-div {
+      text-align: center;
+      font-size: .65rem;
+      color: var(--text3);
+      margin: 10px 0 6px;
+      position: relative;
+    }
+    .date-div::before, .date-div::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: calc(50% - 40px);
+      height: 1px;
+      background: var(--border);
+    }
+    .date-div::before { left: 0; }
+    .date-div::after  { right: 0; }
+
+    /* Message group */
+    .msg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: 80%;
+    }
+    .msg-group + .msg-group { margin-top: 8px; }
+    .msg-group.user { align-self: flex-end; align-items: flex-end; }
+    .msg-group.bot  { align-self: flex-start; align-items: flex-start; }
+
+    /* Bubble */
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: .875rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      animation: popIn .2s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(.9) translateY(5px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .msg-group.user .bubble {
+      background: var(--user-bg);
+      border: 1px solid var(--user-border);
+      border-bottom-right-radius: 4px;
+      color: #fde68a;
+    }
+    .msg-group.bot .bubble {
+      background: var(--bot-bg);
+      border: 1px solid var(--bot-border);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Bubble meta row */
+    .bubble-meta {
+      display: flex; align-items: center; gap: 5px;
+      padding: 0 5px;
+      margin-top: 2px;
+    }
+    .b-time { font-size: .62rem; color: var(--text3); }
+    .lang-badge {
+      font-size: .58rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(245,158,11,.2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: .06em;
+    }
+
+    /* Voice bubble */
+    .voice-bubble {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 180px;
+    }
+    .voice-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .play-btn {
+      width: 34px; height: 34px;
+      background: var(--accent);
+      border: none; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: transform .15s, background .15s;
+      color: #000;
+    }
+    .play-btn:hover { transform: scale(1.1); background: var(--accent2); }
+    .voice-label { font-size: .78rem; color: var(--text2); }
+    .voice-transcript {
+      font-size: .8rem;
+      color: var(--text2);
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    /* Typing indicator */
+    .typing-bubble {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 16px;
+    }
+    .t-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--text3);
+      animation: tdot 1.3s infinite;
+    }
+    .t-dot:nth-child(2) { animation-delay: .15s; }
+    .t-dot:nth-child(3) { animation-delay: .3s; }
+    @keyframes tdot {
+      0%,60%,100% { transform: translateY(0); opacity: .4; }
+      30%          { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ── Input area ─────────────────────────────────────────────────────────── */
+    #input-area {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 12px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Input / visualizer wrapper — only one visible at a time */
+    .input-wrap { flex: 1; min-width: 0; }
+
+    #message-input {
+      display: block;
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      color: var(--text);
+      padding: 10px 16px;
+      font-size: .875rem;
+      font-family: inherit;
+      outline: none;
+      resize: none;
+      line-height: 1.5;
+      min-height: 44px;
+      max-height: 120px;
+      transition: border-color .2s;
+    }
+    #message-input:focus { border-color: rgba(245,158,11,.4); }
+    #message-input::placeholder { color: var(--text3); }
+
+    /* Visualizer strip */
+    #vis-wrap {
+      display: none;
+      width: 100%;
+      height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--danger);
+      border-radius: 22px;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      overflow: hidden;
+    }
+    #vis-wrap.active { display: flex; }
+
+    .rec-label {
+      display: flex; align-items: center; gap: 5px;
+      font-size: .68rem;
+      color: var(--danger);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rec-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    #visualizer { flex: 1; height: 34px; }
+
+    /* Icon buttons */
+    .icon-btn {
+      width: 44px; height: 44px;
+      border-radius: 50%; border: none;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: transform .15s, background .2s, box-shadow .2s;
+    }
+    .icon-btn:active { transform: scale(.92); }
+
+    #mic-btn {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 2px 14px rgba(245,158,11,.2);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #mic-btn:hover { background: var(--accent2); box-shadow: 0 4px 20px rgba(245,158,11,.35); }
+    #mic-btn.recording {
+      background: var(--danger) !important;
+      color: #fff;
+      animation: pulse-ring 1.4s cubic-bezier(.215,.61,.355,1) infinite;
+    }
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0   rgba(239,68,68,.5); }
+      70%  { box-shadow: 0 0 0 14px rgba(239,68,68,0); }
+      100% { box-shadow: 0 0 0 0   rgba(239,68,68,0); }
+    }
+
+    #send-btn {
+      background: var(--accent);
+      color: #000;
+    }
+    #send-btn:hover { background: var(--accent2); }
+    #send-btn:disabled { opacity: .22; cursor: not-allowed; }
+    #send-btn:disabled:active { transform: none; }
+
+    /* ── Memory panel ───────────────────────────────────────────────────────── */
+    #mem-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+      z-index: 50;
+    }
+    #mem-overlay.open { opacity: 1; pointer-events: all; }
+
+    #mem-panel {
+      position: fixed; top: 0; right: 0;
+      width: min(320px, 90vw);
+      height: 100dvh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      z-index: 51;
+      transform: translateX(100%);
+      transition: transform .28s cubic-bezier(.32,.72,0,1);
+    }
+    #mem-panel.open { transform: translateX(0); }
+
+    .panel-hdr {
+      display: flex; align-items: center;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .panel-hdr-text { flex: 1; min-width: 0; }
+    .panel-hdr-text h2 { font-size: .9rem; font-weight: 600; }
+    #mem-count { font-size: .68rem; color: var(--text3); margin-top: 2px; }
+
+    #mem-refresh {
+      background: none; border: none;
+      color: var(--text3); padding: 6px;
+      border-radius: 7px;
+      display: flex; align-items: center;
+      transition: color .2s, background .2s;
+    }
+    #mem-refresh:hover { color: var(--accent); background: var(--accent-dim); }
+
+    #mem-close {
+      background: none; border: none;
+      color: var(--text2);
+      width: 30px; height: 30px;
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; line-height: 1;
+      transition: background .2s, color .2s;
+    }
+    #mem-close:hover { background: var(--surface2); color: var(--text); }
+
+    #mem-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    #mem-list::-webkit-scrollbar { width: 3px; }
+    #mem-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .fact-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      animation: popIn .18s both;
+    }
+    .fact-card:hover { border-color: rgba(245,158,11,.2); }
+    .fact-text { font-size: .84rem; line-height: 1.5; color: var(--text); }
+    .fact-footer {
+      display: flex; align-items: center; gap: 6px;
+      margin-top: 7px;
+      font-size: .68rem; color: var(--text3);
+    }
+    .fact-author { color: var(--accent); }
+
+    .mem-empty {
+      text-align: center;
+      padding: 40px 24px;
+      color: var(--text3);
+    }
+    .mem-empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .mem-empty p { font-size: .82rem; line-height: 1.6; }
+
+    /* Skeleton loading */
+    .skel {
+      height: 72px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to   { background-position: -200% 0; }
+    }
+
+    /* ── Mobile ─────────────────────────────────────────────────────────────── */
+    @media (max-width: 520px) {
+      #app { border: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Memory overlay + panel ─────────────────────────────────────────────── -->
+  <div id="mem-overlay"></div>
+  <aside id="mem-panel" aria-label="Team Memory">
+    <div class="panel-hdr">
+      <div class="panel-hdr-text">
+        <h2>🧠 Team Memory</h2>
+        <div id="mem-count"></div>
+      </div>
+      <button id="mem-refresh" title="Refresh">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+      </button>
+      <button id="mem-close" aria-label="Close">✕</button>
+    </div>
+    <div id="mem-list">
+      <div class="skel"></div>
+      <div class="skel"></div>
+      <div class="skel"></div>
+    </div>
+  </aside>
+
+  <!-- Header ─────────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="logo" aria-hidden="true">🧠</div>
+    <div class="header-text">
+      <h1>ClewMind</h1>
+      <div class="tagline">AI Team Assistant</div>
+    </div>
+    <div id="conn-badge">
+      <span class="dot"></span>
+      <span id="conn-text">connecting</span>
+    </div>
+    <button id="memory-btn" aria-label="Open team memory" title="Team memory">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Messages ───────────────────────────────────────────────────────────── -->
+  <div id="messages" role="log" aria-live="polite">
+    <div class="date-div">Today</div>
+    <div class="msg-group bot">
+      <div class="bubble">
+        👋 Hi! I'm <strong style="color:var(--accent)">ClewMind</strong>, your AI team assistant.<br>
+        I remember things your team tells me. Try anything, or use:<br>
+        <span style="color:var(--accent)">/memory</span> &nbsp;·&nbsp;
+        <span style="color:var(--accent)">/help</span> &nbsp;·&nbsp;
+        <span style="color:var(--accent)">/team</span>
+      </div>
+      <div class="bubble-meta">
+        <span class="b-time" id="welcome-time"></span>
+        <span class="lang-badge">EN</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input area ─────────────────────────────────────────────────────────── -->
+  <div id="input-area">
+    <div class="input-wrap">
+      <textarea
+        id="message-input"
+        placeholder="Message ClewMind…"
+        rows="1"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="true"
+        aria-label="Message"
+      ></textarea>
+      <div id="vis-wrap" aria-hidden="true">
+        <div class="rec-label"><span class="rec-dot"></span>REC</div>
+        <canvas id="visualizer" width="160" height="34"></canvas>
+      </div>
+    </div>
+    <button id="mic-btn" class="icon-btn" aria-label="Hold to record voice">
+      <!-- Microphone -->
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="8"  y1="22" x2="16" y2="22"/>
+      </svg>
+    </button>
+    <button id="send-btn" class="icon-btn" disabled aria-label="Send">
+      <!-- Send arrow -->
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+// ── Identity ──────────────────────────────────────────────────────────────────
+const userId   = localStorage.getItem('cm_uid') ?? (() => {
+  const id = 'u-' + Math.random().toString(36).slice(2, 9)
+  localStorage.setItem('cm_uid', id)
+  return id
+})()
+let userName = localStorage.getItem('cm_name') ?? 'Web User'
+const teamId = new URLSearchParams(location.search).get('team') ?? 'web-default'
+
+// ── Element refs ──────────────────────────────────────────────────────────────
+const messagesEl = document.getElementById('messages')
+const inputEl    = document.getElementById('message-input')
+const sendBtn    = document.getElementById('send-btn')
+const micBtn     = document.getElementById('mic-btn')
+const connBadge  = document.getElementById('conn-badge')
+const connText   = document.getElementById('conn-text')
+const visWrap    = document.getElementById('vis-wrap')
+const visCanvas  = document.getElementById('visualizer')
+const memBtn     = document.getElementById('memory-btn')
+const memOverlay = document.getElementById('mem-overlay')
+const memPanel   = document.getElementById('mem-panel')
+const memClose   = document.getElementById('mem-close')
+const memRefresh = document.getElementById('mem-refresh')
+const memList    = document.getElementById('mem-list')
+const memCount   = document.getElementById('mem-count')
+
+// Set welcome timestamp
+document.getElementById('welcome-time').textContent = fmtTime()
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+let ws = null
+
+function connect() {
+  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'
+  ws = new WebSocket(url)
+  ws.binaryType = 'arraybuffer'
+
+  ws.onopen = () => {
+    connBadge.classList.add('ok')
+    connText.textContent = 'connected'
+    refreshSendBtn()
+    ws.send(JSON.stringify({ type: 'register', userId, userName, teamId }))
+  }
+
+  ws.onclose = () => {
+    connBadge.classList.remove('ok')
+    connText.textContent = 'reconnecting'
+    sendBtn.disabled = true
+    setTimeout(connect, 3000)
+  }
+
+  ws.onerror = () => ws.close()
+
+  ws.onmessage = (e) => {
+    removeTyping()
+    try {
+      const d = JSON.parse(e.data)
+      if (d.type === 'error') { appendBot('⚠ ' + d.text, d.language ?? 'en'); return }
+      if (d.isVoice && d.transcription) updatePendingTranscript(d.transcription)
+      appendBot(d.text, d.language ?? 'en', d.voiceBase64)
+    } catch { /* ignore parse errors */ }
+  }
+}
+connect()
+
+// ── Message helpers ───────────────────────────────────────────────────────────
+function fmtTime(d = new Date()) {
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function langCode(code) {
+  if (!code) return 'EN'
+  return code.split('-')[0].toUpperCase().slice(0, 4)
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>')
+}
+
+function metaHtml(lang) {
+  return `
+    <div class="bubble-meta">
+      <span class="b-time">${fmtTime()}</span>
+      ${lang ? `<span class="lang-badge">${langCode(lang)}</span>` : ''}
+    </div>`
+}
+
+function scrollEnd() {
+  requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight })
+}
+
+function appendGroup(role, bubbleInner, lang) {
+  const g = document.createElement('div')
+  g.className = 'msg-group ' + role
+  g.innerHTML = `<div class="bubble">${bubbleInner}</div>${metaHtml(lang)}`
+  messagesEl.appendChild(g)
+  scrollEnd()
+  return g
+}
+
+function appendUser(text) {
+  appendGroup('user', esc(text), null)
+}
+
+// Voice bubble — pending transcription
+let pendingTranscriptEl = null
+
+function appendUserVoice(bars) {
+  const g = document.createElement('div')
+  g.className = 'msg-group user'
+  g.innerHTML = `
+    <div class="bubble voice-bubble">
+      <div class="voice-row">
+        <span style="font-size:1.1rem;flex-shrink:0;">🎤</span>
+        <div class="voice-waveform">${barsToSvg(bars, '#f59e0b')}</div>
+      </div>
+      <div class="voice-transcript">Transcribing…</div>
+    </div>
+    ${metaHtml('VOICE')}`
+  messagesEl.appendChild(g)
+  scrollEnd()
+  pendingTranscriptEl = g.querySelector('.voice-transcript')
+  return g
+}
+
+function updatePendingTranscript(txt) {
+  if (pendingTranscriptEl && txt) {
+    pendingTranscriptEl.textContent = '\u201c' + txt + '\u201d'
+    pendingTranscriptEl = null
+  }
+}
+
+function appendBot(text, lang, voiceBase64) {
+  if (voiceBase64) {
+    const audioSrc = 'data:audio/mpeg;base64,' + voiceBase64
+    const audio = new Audio(audioSrc)
+    const btnId = 'pb-' + Date.now()
+    const g = appendGroup('bot', `
+      <div class="voice-bubble">
+        <div class="voice-row">
+          <button class="play-btn" id="${btnId}" aria-label="Play voice reply">
+            ${svgPlay()}
+          </button>
+          <span class="voice-label">Voice reply</span>
+        </div>
+        <div style="font-size:.84rem;line-height:1.55;margin-top:6px;">${esc(text)}</div>
+      </div>`, lang)
+    requestAnimationFrame(() => {
+      const btn = g.querySelector('#' + btnId)
+      if (!btn) return
+      btn.addEventListener('click', () => {
+        if (audio.paused) { audio.play(); btn.innerHTML = svgPause() }
+        else              { audio.pause(); btn.innerHTML = svgPlay() }
+        audio.onended = () => { btn.innerHTML = svgPlay() }
+      })
+    })
+  } else {
+    appendGroup('bot', esc(text), lang)
+  }
+}
+
+function svgPlay() {
+  return '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>'
+}
+function svgPause() {
+  return '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+}
+
+// Typing
+function showTyping() {
+  removeTyping()
+  const g = document.createElement('div')
+  g.id = 'typing'
+  g.className = 'msg-group bot'
+  g.innerHTML = '<div class="bubble typing-bubble"><span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span></div>'
+  messagesEl.appendChild(g)
+  scrollEnd()
+}
+function removeTyping() { document.getElementById('typing')?.remove() }
+
+// ── Text send ─────────────────────────────────────────────────────────────────
+function refreshSendBtn() {
+  sendBtn.disabled = !inputEl.value.trim() || !ws || ws.readyState !== WebSocket.OPEN
+}
+
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto'
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px'
+  refreshSendBtn()
+})
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend() }
+})
+
+sendBtn.addEventListener('click', doSend)
+
+function doSend() {
+  const text = inputEl.value.trim()
+  if (!text) return
+
+  // /name command handled client-side
+  if (/^\/name\s+\S/i.test(text)) {
+    const newName = text.slice(6).trim()
+    userName = newName
+    localStorage.setItem('cm_name', newName)
+    appendUser(text)
+    appendBot(`✓ Name updated to "${newName}"`, 'en')
+    inputEl.value = ''
+    inputEl.style.height = 'auto'
+    refreshSendBtn()
+    return
+  }
+
+  if (!ws || ws.readyState !== WebSocket.OPEN) return
+  appendUser(text)
+  showTyping()
+  ws.send(JSON.stringify({ type: 'message', userId, userName, teamId, content: text, isVoice: false }))
+  inputEl.value = ''
+  inputEl.style.height = 'auto'
+  refreshSendBtn()
+}
+
+// ── Voice recording ───────────────────────────────────────────────────────────
+let isRecording   = false
+let mediaRecorder = null
+let audioChunks   = []
+let audioStream   = null
+let audioCtx      = null
+let analyser      = null
+let rafId         = null
+let freqSnap      = null   // Uint8Array — captured just before recorder stops
+
+async function startRecording() {
+  if (isRecording) return
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+  } catch {
+    appendBot('⚠ Microphone access denied. Please allow microphone in your browser settings.', 'en')
+    return
+  }
+
+  isRecording = true
+  micBtn.classList.add('recording')
+  micBtn.setAttribute('aria-label', 'Recording — release to send')
+
+  // Web Audio analyser for visualizer
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+  analyser = audioCtx.createAnalyser()
+  analyser.fftSize = 128
+  audioCtx.createMediaStreamSource(audioStream).connect(analyser)
+
+  // Show visualizer
+  inputEl.style.display = 'none'
+  visWrap.classList.add('active')
+  drawVisualizer()
+
+  // MediaRecorder — pick best supported MIME
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', '']
+    .find(m => !m || MediaRecorder.isTypeSupported(m)) ?? ''
+
+  audioChunks = []
+  mediaRecorder = new MediaRecorder(audioStream, mime ? { mimeType: mime } : undefined)
+  mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data) }
+  mediaRecorder.onstop = onRecordDone
+  mediaRecorder.start(100)
+}
+
+function stopRecording() {
+  if (!isRecording) return
+  isRecording = false
+
+  // Snapshot frequency data for waveform thumbnail
+  if (analyser) {
+    freqSnap = new Uint8Array(analyser.frequencyBinCount)
+    analyser.getByteFrequencyData(freqSnap)
+  }
+
+  cancelAnimationFrame(rafId)
+  mediaRecorder?.stop()
+  audioStream?.getTracks().forEach(t => t.stop())
+  audioCtx?.close().catch(() => {})
+
+  micBtn.classList.remove('recording')
+  micBtn.setAttribute('aria-label', 'Hold to record voice')
+  inputEl.style.display = ''
+  visWrap.classList.remove('active')
+}
+
+function cancelRecording() {
+  if (!isRecording) return
+  isRecording = false
+  cancelAnimationFrame(rafId)
+  audioStream?.getTracks().forEach(t => t.stop())
+  audioCtx?.close().catch(() => {})
+  micBtn.classList.remove('recording')
+  inputEl.style.display = ''
+  visWrap.classList.remove('active')
+  audioChunks = []
+}
+
+function onRecordDone() {
+  if (audioChunks.length === 0) return
+  const blob = new Blob(audioChunks, { type: 'audio/webm' })
+  audioChunks = []
+
+  // Show voice bubble with waveform
+  const bars = snapToBars(freqSnap, 22)
+  appendUserVoice(bars)
+  showTyping()
+
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    removeTyping()
+    appendBot('⚠ Not connected. Please wait for reconnection.', 'en')
+    return
+  }
+  blob.arrayBuffer().then(buf => ws.send(buf))
+}
+
+// ── Canvas visualizer ─────────────────────────────────────────────────────────
+function drawVisualizer() {
+  if (!analyser) return
+  const ctx  = visCanvas.getContext('2d')
+  const W    = visCanvas.width
+  const H    = visCanvas.height
+  const n    = analyser.frequencyBinCount
+  const data = new Uint8Array(n)
+  const bars = 26
+  const gap  = 2
+  const bw   = (W - gap * (bars - 1)) / bars
+
+  function frame() {
+    rafId = requestAnimationFrame(frame)
+    analyser.getByteFrequencyData(data)
+    ctx.clearRect(0, 0, W, H)
+    for (let i = 0; i < bars; i++) {
+      const v  = data[Math.floor(i * n / bars)] / 255
+      const bh = Math.max(3, v * H)
+      const x  = i * (bw + gap)
+      const y  = (H - bh) / 2
+      ctx.fillStyle = `rgba(245,158,11,${.45 + v * .55})`
+      ctx.fillRect(x, y, bw, bh)
+    }
+  }
+  frame()
+}
+
+// ── Waveform helpers ──────────────────────────────────────────────────────────
+function snapToBars(snap, count = 22) {
+  if (!snap) return Array.from({ length: count }, (_, i) => .2 + Math.sin(i * .8) * .2)
+  return Array.from({ length: count }, (_, i) =>
+    snap[Math.floor(i * snap.length / count)] / 255
+  )
+}
+
+function barsToSvg(bars, color) {
+  const bw = 4, gap = 2
+  const W  = bars.length * (bw + gap)
+  const H  = 28
+  const rects = bars.map((v, i) => {
+    const bh = Math.max(3, v * H)
+    const x  = i * (bw + gap)
+    const y  = ((H - bh) / 2).toFixed(1)
+    const a  = (.4 + v * .6).toFixed(2)
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${bh.toFixed(1)}" rx="2" fill="${color}" opacity="${a}"/>`
+  }).join('')
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${rects}</svg>`
+}
+
+// ── Mic button events ─────────────────────────────────────────────────────────
+micBtn.addEventListener('mousedown', (e) => { e.preventDefault(); startRecording() })
+document.addEventListener('mouseup', () => { if (isRecording) stopRecording() })
+micBtn.addEventListener('contextmenu', (e) => e.preventDefault())
+
+micBtn.addEventListener('touchstart',  (e) => { e.preventDefault(); startRecording() },  { passive: false })
+document.addEventListener('touchend',   ()  => { if (isRecording) stopRecording() })
+document.addEventListener('touchcancel',()  => { if (isRecording) cancelRecording() })
+
+// ── Memory panel ──────────────────────────────────────────────────────────────
+function openMemory()  { memOverlay.classList.add('open'); memPanel.classList.add('open'); loadMemory() }
+function closeMemory() { memOverlay.classList.remove('open'); memPanel.classList.remove('open') }
+
+memBtn.addEventListener('click', openMemory)
+memClose.addEventListener('click', closeMemory)
+memOverlay.addEventListener('click', closeMemory)
+memRefresh.addEventListener('click', loadMemory)
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMemory() })
+
+function loadMemory() {
+  memList.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'
+  const q = `userId=${encodeURIComponent(userId)}&teamId=${encodeURIComponent(teamId)}&userName=${encodeURIComponent(userName)}`
+  fetch('/api/memory?' + q)
+    .then(r => r.json())
+    .then(d => renderMemory(d.text))
+    .catch(() => renderMemory(null))
+}
+
+function renderMemory(text) {
+  if (!text) {
+    showMemEmpty()
+    return
+  }
+  const facts = parseMemory(text)
+  if (facts.length === 0) {
+    // Raw text — show as single card (handles /memory "No memories yet." response)
+    if (text.includes('No memor') || text.includes('Start chat')) {
+      showMemEmpty()
+    } else {
+      memCount.textContent = ''
+      memList.innerHTML = `<div class="fact-card"><div class="fact-text">${esc(text)}</div></div>`
+    }
+    return
+  }
+  memCount.textContent = facts.length + ' fact' + (facts.length !== 1 ? 's' : '')
+  memList.innerHTML = facts.map(f => `
+    <div class="fact-card">
+      <div class="fact-text">${esc(f.content)}${f.priv ? ' <span title="Private" style="opacity:.7">🔒</span>' : ''}</div>
+      <div class="fact-footer">
+        <span class="fact-author">${esc(f.author)}</span>
+        <span>·</span>
+        <span>${esc(f.time)}</span>
+      </div>
+    </div>`).join('')
+}
+
+function showMemEmpty() {
+  memCount.textContent = ''
+  memList.innerHTML = `
+    <div class="mem-empty">
+      <div class="mem-empty-icon">🧠</div>
+      <p>No memories yet.<br>Start chatting and ClewMind will remember what matters!</p>
+    </div>`
+}
+
+function parseMemory(text) {
+  const facts = []
+  for (const line of text.split('\n')) {
+    const m = line.match(/^[•·]\s*\[(.+?)\]\s*(.+?)\s*\(([^)]+)\)\s*(🔒)?/)
+    if (m) {
+      facts.push({
+        author:  m[1].trim(),
+        content: m[2].replace(/\s*🔒\s*$/, '').trim(),
+        time:    m[3].trim(),
+        priv:    !!m[4],
+      })
+    }
+  }
+  return facts
+}
+</script>
+</body>
+</html>

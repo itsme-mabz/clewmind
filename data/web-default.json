@@ -1,0 +1,68 @@
+{
+  "teamId": "web-default",
+  "members": {
+    "user-mvp4kx0": {
+      "name": "Web User",
+      "joinedAt": "2026-03-15T04:48:13.928Z"
+    },
+    "u-knpbk6f": {
+      "name": "Web User",
+      "joinedAt": "2026-03-15T05:53:14.160Z"
+    }
+  },
+  "facts": [
+    {
+      "id": "f_1773554057017_bk6f",
+      "content": "Elon Musk's current net worth is estimated around $200 billion.",
+      "addedBy": "u-knpbk6f",
+      "addedByName": "Web User",
+      "timestamp": "2026-03-15T05:54:17.017Z",
+      "scope": "shared",
+      "tags": [
+        "elon",
+        "musks",
+        "musk",
+        "current",
+        "net",
+        "worth",
+        "estimated",
+        "around",
+        "200"
+      ]
+    },
+    {
+      "id": "f_1773554075293_bk6f",
+      "content": "The person weighs the same as one kilogram of steel or one kilogram of feathers, showing the density is a constant.",
+      "addedBy": "u-knpbk6f",
+      "addedByName": "Web User",
+      "timestamp": "2026-03-15T05:54:35.293Z",
+      "scope": "shared",
+      "tags": [
+        "person",
+        "weighs",
+        "same",
+        "one",
+        "kilogram",
+        "steel"
+      ]
+    },
+    {
+      "id": "f_1773554091432_bk6f",
+      "content": "The speaker is comparing a kilogram of steel to a kilogram of fodder, a metaphorical expression in Urdu.",
+      "addedBy": "u-knpbk6f",
+      "addedByName": "Web User",
+      "timestamp": "2026-03-15T05:54:51.432Z",
+      "scope": "shared",
+      "tags": [
+        "urdu",
+        "speaker",
+        "comparing",
+        "kilogram",
+        "steel",
+        "fodder",
+        "metaphorical",
+        "expression"
+      ]
+    }
+  ]
+}
