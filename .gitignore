@@ -1,4 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment — never commit real keys
 .env
-node_modules
-.claude
-.vscode
+
+# Runtime data — memory, notes, reminders, WhatsApp session
+data/
+!data/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Claude Code
+.claude/
